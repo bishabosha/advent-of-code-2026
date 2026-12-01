@@ -1,0 +1,4 @@
+.scala-build
+out
+*.class
+*.tasty
