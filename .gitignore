@@ -1,0 +1,6 @@
+.scala-build
+out
+*.class
+*.tasty
+inputs/
+*.cache
