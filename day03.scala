@@ -44,19 +44,13 @@ def part2(input: String): Int =
       if isCorner
     yield (y -> x)
 
-  def dirs(origin: Pos, edge: Pos): Seq[Seq[(Pos, Pos)]] =
+  def dirs(origin: Pos, edge: Pos): Seq[(Pos, Pos)] =
     val dy = edge.y - origin.y // tl -> tr
     val dx = edge.x - origin.x // tl -> tr
     val rotated = dx -> -dy // bottom left/br
     Seq(
-      Seq(
-        origin -> travel(origin, rotated, 1),
-        edge -> travel(edge, rotated, 1)
-      ),
-      Seq(
-        origin -> travel(origin, rotated, -1),
-        edge -> travel(edge, rotated, -1)
-      )
+      origin -> travel(origin, rotated, 1),
+      edge -> travel(edge, rotated, 1)
     )
 
   var trees = 0
@@ -65,27 +59,21 @@ def part2(input: String): Int =
     edges.get(t).exists(_.contains(u)) || edges.get(u).exists(_.contains(t))
   val allCorners = corners.toSet
   for c <- allCorners do
-    var fromC = Set.empty[Pos]
+    var fromC = Set(c)
     val remaining = allCorners - c
     for e <- remaining do
-      var fromC1 = fromC
-      var anyTree = false
-      if !fromC1.contains(e) then
-        fromC1 += e
-        val search = dirs(c, e)
-        for ts <- search
-        do
-          var isTree = true
-          var fromC2 = fromC1
-          for (t, u) <- ts if isTree do
-            if remaining(u) && !seenEdge(t, u) && !fromC2(u) then fromC2 += u
-            else isTree = false
-          if isTree then
-            anyTree = true
-            trees += 1
-            fromC1 = fromC2
+      if !fromC.contains(e) then
+        var isTree = true
+        var candidates = fromC
+        candidates += e
+        for (t, u) <- dirs(c, e) if isTree do
+          if g.isTree(u) && !candidates(u) && !seenEdge(t, u) then
+            candidates += u
+          else isTree = false
+        if isTree then
+          trees += 1
+          fromC = candidates
       end if
-      if anyTree then fromC = fromC1
     end for
     edges += (c -> fromC)
   trees
