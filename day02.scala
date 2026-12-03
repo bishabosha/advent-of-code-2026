@@ -4,13 +4,7 @@ package day02
 
 import scala.util.boundary, boundary.{break, Label}
 
-inline def loop(arr: IArray[Int])(inline f: Int => Unit): Unit =
-  var i = 0
-  while i < arr.length do
-    f(arr(i))
-    i += 1
-
-inline def unfold[S](initial: S)(inline f: Label[S] ?=> S => S): S =
+inline def loopState[S](initial: S)[R](inline f: Label[R] ?=> S => S): R =
   var state = initial
   boundary:
     while true do state = f(state)
@@ -20,41 +14,37 @@ val sequence = "roygbv"
 val size = sequence.size
 val indices = sequence.zipWithIndex.toMap
 
-def solve(input: String)[S](z: IArray[Int] => S)(
-    next: (S, Int, Int) => (S, Int)
-): Int =
-  val program = input.map(indices).to(IArray)
-  var dist = 0
-  var pos = 0
-  var state = z(program)
-  loop(program): symbol =>
-    val (state1, pos1) = next(state, pos, symbol)
-    val travelled =
-      if pos1 > pos then pos1 - pos
-      else size + pos1 - pos
-    dist += travelled
-    pos = pos1
-    state = state1
-  dist
+def transition(pos: Int, pos1: Int) =
+  if pos1 > pos then pos1 - pos
+  else size + pos1 - pos
+
+def mkProgram(input: String) = input.map(indices).to(IArray)
 
 def part1(input: String): Int =
-  solve(input)(_ => ())((_, _, x) => ((), x))
+  val program = mkProgram(input)
+  loopState((0, 0, 0)): (i, pos, dist) =>
+    if i == program.length then break(dist)
+    else
+      val pos1 = program(i)
+      (i + 1, pos1, dist + transition(pos, pos1))
 
 def part2(input: String): Int =
-  def frequencies(program: IArray[Int]) =
-    program.groupBy(identity).mapValues(_.size).toMap
-
-  solve(input)(frequencies)((freqs, pos, _) =>
-    unfold((freqs, pos)): (freqs, candidate) =>
-      freqs.get(candidate) match
+  def previous(pos: Int) = (pos - 1 + size) % size
+  val frequencies =
+    mkProgram(input).groupBy(identity).mapValues(_.size).toMap
+  loopState((frequencies, 0, 0)): (freqs, pos, dist) =>
+    if freqs.isEmpty then break(dist)
+    else
+      freqs.get(pos) match
         case Some(count) =>
-          val freqs1 =
-            if count == 1 then freqs - candidate
-            else freqs + (candidate -> (count - 1))
-          break(freqs1 -> candidate)
+          val pos1 = previous(pos)
+          (
+            freqs - pos,
+            pos1,
+            dist + (transition(pos, pos1) + size * (count - 1))
+          )
         case None =>
-          freqs -> (candidate - 1 + size) % size
-  )
+          (freqs, previous(pos), dist)
 
 @main def run() =
   val input = scala.util
