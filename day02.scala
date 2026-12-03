@@ -14,7 +14,7 @@ val sequence = "roygbv"
 val size = sequence.size
 val indices = sequence.zipWithIndex.toMap
 
-def transition(pos: Int, pos1: Int) =
+def distance(pos: Int, pos1: Int) =
   if pos1 > pos then pos1 - pos
   else size + pos1 - pos
 
@@ -26,25 +26,25 @@ def part1(input: String): Int =
     if i == program.length then break(dist)
     else
       val pos1 = program(i)
-      (i + 1, pos1, dist + transition(pos, pos1))
+      (i + 1, pos1, dist + distance(pos, pos1))
 
 def part2(input: String): Int =
-  def previous(pos: Int) = (pos - 1 + size) % size
+  def next(pos: Int) = (pos - 1 + size) % size
   val frequencies =
     mkProgram(input).groupBy(identity).mapValues(_.size).toMap
-  loopState((frequencies, 0, 0)): (freqs, pos, dist) =>
+  loopState((frequencies, 0, 0, 0)): (freqs, pos, candidate, dist) =>
     if freqs.isEmpty then break(dist)
     else
-      freqs.get(pos) match
+      freqs.get(candidate) match
         case Some(count) =>
-          val pos1 = previous(pos)
           (
-            freqs - pos,
-            pos1,
-            dist + (transition(pos, pos1) + size * (count - 1))
+            freqs - candidate,
+            candidate,
+            next(candidate),
+            dist + (distance(pos, candidate) + (count - 1) * size)
           )
         case None =>
-          (freqs, previous(pos), dist)
+          (freqs, pos, next(candidate), dist)
 
 @main def run() =
   val input = scala.util
