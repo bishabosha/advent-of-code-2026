@@ -5,7 +5,7 @@ package day05
 import scala.util.boundary, boundary.{break, Label}
 import scala.collection.mutable.BitSet
 
-inline def loop(f: Label[Unit] ?=> Unit): Unit =
+inline def loop(inline f: Label[Unit] ?=> Unit): Unit =
   boundary:
     while true do
       f
